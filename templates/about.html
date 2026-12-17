@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}About MailGuard | Message review and privacy{% endblock %}
+{% block content %}
+<section class="landing-section">
+  <div class="section-heading">
+    <p class="eyebrow">ABOUT MAILGUARD</p>
+    <h2>Useful context. Human judgment.</h2>
+    <p>MailGuard helps people review suspicious messages by combining a text-model classification with readable signals.</p>
+  </div>
+  <article class="card prose">
+    <h2>How a prediction is made</h2>
+    <ol>
+      <li>Message text is validated and normalized.</li>
+      <li>The selected model classifies the text as spam or ham.</li>
+      <li>MailGuard shows influential terms and detectable URL or language patterns.</li>
+    </ol>
+    <h2>What MailGuard does not do</h2>
+    <p>Links are inspected as text and are never fetched. Email attachments are excluded from parsing and are not opened or executed. A ham prediction is not a guarantee that a message is safe.</p>
+    <h2>Model limitations</h2>
+    <p>The bundled model is trained on the UCI SMS Spam Collection. Email fields are supported, but this training data does not establish accuracy on email messages. Model evaluation details are available on the <a href="{{ url_for('main.insights') }}">model insights page</a>.</p>
+    <h2>Privacy and history</h2>
+    <p>For signed-in users, prediction classifications are stored in private account history. Message text, sender, and subject are only saved when you explicitly opt in during analysis. Public analyses do not create account history.</p>
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | MailGuard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_description %}Your message screening activity.{% endblock %}
+{% block header_action %}<a class="button button-primary" href="{{ url_for('main.analyze') }}">Quick Analyze</a>{% endblock %}
+{% block content %}
+<section class="page-stack" aria-label="Dashboard overview">
+  <div class="dashboard-welcome">
+    <div>
+      <p class="eyebrow">OVERVIEW</p>
+      <h2>Welcome back</h2>
+    </div>
+    <p id="dashboard-date">Loading activity period…</p>
+  </div>
+
+  <div class="stat-grid" aria-live="polite">
+    <article class="stat-card"><span class="stat-label">Total Analyses</span><strong id="total-stat">—</strong></article>
+    <article class="stat-card"><span class="stat-label">Spam Detected</span><strong id="spam-stat">—</strong></article>
+    <article class="stat-card"><span class="stat-label">Legitimate Messages</span><strong id="ham-stat">—</strong></article>
+    <article class="stat-card"><span class="stat-label">Detection Rate</span><strong id="spam-percent">—</strong></article>
+  </div>
+
+  <p class="flash error" id="dashboard-error" role="alert" hidden></p>
+  <section class="card empty-state dashboard-empty" id="dashboard-empty" hidden>
+    <span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v10a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17V7A1.5 1.5 0 0 1 5 5.5Z"/><path d="M7 9h10M7 12h7"/></svg></span>
+    <h2>No analyses yet</h2>
+    <p>Your dashboard will show your saved prediction activity after your first message check.</p>
+    <a class="button button-primary" href="{{ url_for('main.analyze') }}">Analyze your first message</a>
+  </section>
+
+  <div class="page-stack" id="dashboard-data" hidden>
+    <div class="dashboard-grid">
+      <article class="card">
+        <h2>Analysis Trend</h2>
+        <div class="chart-container"><canvas id="trend-chart" role="img" aria-label="Daily spam and ham analysis counts"></canvas></div>
+      </article>
+      <article class="card">
+        <h2>Spam vs Ham</h2>
+        <div class="distribution-container"><canvas id="distribution-chart" role="img" aria-label="Spam and ham distribution"></canvas></div>
+      </article>
+    </div>
+    <article class="card">
+      <h2>Recent Predictions</h2>
+      <div class="activity-list" id="recent-activity" aria-live="polite"></div>
+    </article>
+  </div>
+</section>
+{% endblock %}

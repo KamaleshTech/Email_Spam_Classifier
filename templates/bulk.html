@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Bulk analysis | MailGuard{% endblock %}
+{% block breadcrumb %}Bulk analysis{% endblock %}
+{% block page_title %}Bulk analysis{% endblock %}
+{% block page_description %}Upload, map, and review multiple messages in one batch.{% endblock %}
+{% block content %}
+<section class="page-stack" aria-label="Bulk message analysis">
+  <ol class="stepper" aria-label="Bulk analysis steps">
+    <li class="is-active" data-bulk-step="1"><span>1</span>Upload CSV</li>
+    <li data-bulk-step="2"><span>2</span>Preview and map</li>
+    <li data-bulk-step="3"><span>3</span>Review results</li>
+  </ol>
+
+  <form class="card bulk-upload-card" id="bulk-form" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <h2>Upload a CSV file</h2>
+      <p class="field-hint">Choose a UTF-8 CSV up to 5 MB. No rows are saved to prediction history.</p>
+    </div>
+    <div class="form-field">
+      <label for="bulk-file">CSV file</label>
+      <input id="bulk-file" type="file" name="file" accept=".csv,text/csv" required>
+    </div>
+    <div class="form-actions"><button class="button button-secondary" id="preview-bulk" type="button" disabled>Preview CSV</button></div>
+    <p class="flash error" id="bulk-error" role="alert" hidden></p>
+
+    <section class="bulk-preview" id="bulk-preview" aria-labelledby="bulk-preview-title" hidden>
+      <div class="bulk-preview-header">
+        <div><h2 id="bulk-preview-title">Preview and map a column</h2><p id="bulk-file-meta"></p></div>
+        <span class="badge" id="bulk-row-count"></span>
+      </div>
+      <div class="form-field">
+        <label for="message-column">Column containing message text</label>
+        <select id="message-column" name="message_column"></select>
+        <p class="field-hint">MailGuard uses this column only. Other columns remain in the preview but are not analyzed.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table preview-table">
+          <caption class="field-hint">First five data rows from the selected file.</caption>
+          <thead id="bulk-preview-head"></thead>
+          <tbody id="bulk-preview-body"></tbody>
+        </table>
+      </div>
+      <div class="form-actions"><button class="button button-primary" id="process-bulk" type="submit">Analyze CSV</button><button class="button button-quiet" id="clear-bulk" type="button">Choose another file</button></div>
+    </section>
+  </form>
+
+  <p class="progress-note" id="bulk-status" role="status" aria-live="polite"></p>
+  <p class="flash error" id="bulk-result-error" role="alert" hidden></p>
+  <section class="page-stack" id="bulk-results" aria-label="Bulk analysis results" hidden>
+    <div class="bulk-result-summary" id="bulk-summary"></div>
+    <article class="card">
+      <div class="results-toolbar">
+        <div><h2>Classified records</h2><p class="field-hint" id="bulk-result-count"></p></div>
+        <button class="button button-secondary" id="download-bulk" type="button">Download CSV</button>
+      </div>
+      <div class="filter-form bulk-filter-controls">
+        <div class="form-field"><label for="bulk-search">Search messages</label><input id="bulk-search" type="search" placeholder="Search result text"></div>
+        <div class="form-field"><label for="bulk-filter">Classification</label><select id="bulk-filter"><option value="">All results</option><option value="SPAM">Spam</option><option value="HAM">Ham</option></select></div>
+      </div>
+      <div class="table-wrap"><table class="data-table bulk-table"><thead><tr><th>Row</th><th>Message preview</th><th>Result</th><th>Model</th></tr></thead><tbody id="bulk-results-body"></tbody></table></div>
+      <div class="pagination-controls"><button class="button button-secondary" id="bulk-prev" type="button">Previous</button><span id="bulk-page"></span><button class="button button-secondary" id="bulk-next" type="button">Next</button></div>
+    </article>
+  </section>
+</section>
+{% endblock %}

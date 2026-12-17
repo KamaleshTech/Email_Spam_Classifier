@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Model insights | MailGuard{% endblock %}
+{% block breadcrumb %}Model insights{% endblock %}
+{% block page_title %}Model insights{% endblock %}
+{% block page_description %}Evaluation results from the model's held-out test data.{% endblock %}
+{% block content %}
+{% set dataset = metadata.get('dataset', {}) if metadata else {} %}
+{% set metrics = metadata.get('test_metrics', {}) if metadata else {} %}
+{% set metric_labels = [('accuracy', 'Accuracy'), ('precision', 'Precision'), ('recall', 'Recall'), ('f1', 'F1 score'), ('macro_f1', 'Macro F1'), ('pr_auc', 'PR AUC')] %}
+<section class="page-stack" aria-label="Model evaluation">
+  <article class="card insight-topline">
+    <div><p class="eyebrow">ACTIVE MODEL</p><h2>{{ metadata.get('selected_model', 'Model metadata unavailable') if metadata else 'Model metadata unavailable' }}</h2><p class="insights-note" id="insights-model-note">Checking local model readiness…</p></div>
+    <span class="badge" id="insights-model-badge"><span class="status-dot" id="insights-model-dot" aria-hidden="true"></span><span id="insights-model-status">Checking</span></span>
+  </article>
+
+  {% if metadata %}
+  <article class="card">
+    <div class="insights-section-heading">
+      <p class="eyebrow">HELD-OUT TEST SPLIT</p>
+      <h2>Metrics measured on unseen messages.</h2>
+      <p>These are training-time evaluation metrics, not live user prediction counts. Missing metric values are shown as not available.</p>
+    </div>
+    <div class="metric-grid">
+      {% for key, label in metric_labels %}
+      <div class="metric-cell"><span>{{ label }}</span><strong>{% if key in metrics and metrics[key] is not none %}{{ '%.3f'|format(metrics[key]) }}{% else %}Not available{% endif %}</strong></div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <div class="insights-grid">
+    <article class="card">
+      <h2>Confusion matrix</h2>
+      <p class="field-hint">Rows are actual classes; columns are model predictions.</p>
+      {% if metadata.get('confusion_matrix') and metadata.confusion_matrix.get('values') %}
+      {% set matrix = metadata.confusion_matrix %}
+      <table class="confusion-matrix">
+        <thead><tr><th scope="col">Actual / predicted</th><th scope="col">Ham</th><th scope="col">Spam</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Ham</th><td>{{ matrix['values'][0][0] }}</td><td>{{ matrix['values'][0][1] }}</td></tr>
+          <tr><th scope="row">Spam</th><td>{{ matrix['values'][1][0] }}</td><td>{{ matrix['values'][1][1] }}</td></tr>
+        </tbody>
+      </table>
+      {% else %}<p class="insights-note">Confusion matrix: Not available.</p>{% endif %}
+    </article>
+    <article class="card">
+      <h2>Model comparison</h2>
+      {% if metadata.get('validation_comparison') %}
+        <p class="field-hint">Validation results, separate from the held-out test metrics above.</p>
+        <div class="insights-chart"><canvas id="model-chart" data-comparison='{{ metadata.validation_comparison|tojson|forceescape }}' role="img" aria-label="Model comparison validation metrics"></canvas></div>
+      {% else %}<div class="empty-state"><h3>No comparison available</h3><p>No validation comparison was recorded. The displayed scores use the held-out test split.</p></div>{% endif %}
+    </article>
+    <article class="card">
+      <h2>Dataset class distribution</h2>
+      {% if dataset.get('class_distribution') %}
+      <p class="field-hint">{{ dataset.get('name', 'Training dataset') }} · {{ dataset.get('processed_rows', 'Not available') }} processed records.</p>
+      <div class="insights-chart"><canvas id="dataset-chart" data-distribution='{{ dataset.class_distribution|tojson|forceescape }}' role="img" aria-label="Training dataset class distribution"></canvas></div>
+      {% else %}<p class="insights-note">Class distribution: Not available.</p>{% endif %}
+    </article>
+    <article class="card">
+      <h2>Features associated with spam</h2>
+      {% if metadata.get('important_spam_features') %}
+      <p class="field-hint">Model feature contributions, not a guarantee of message intent.</p>
+      <div class="insights-chart"><canvas id="feature-chart" data-features='{{ metadata.important_spam_features|tojson|forceescape }}' role="img" aria-label="Spam-associated model features"></canvas></div>
+      {% else %}<p class="insights-note">Important features: Not available.</p>{% endif %}
+    </article>
+  </div>
+
+  <article class="card">
+    <h2>Training information</h2>
+    <div class="dataset-details">
+      <div class="dataset-detail"><span>Dataset</span><strong>{{ dataset.get('name', 'Not available') }}</strong></div>
+      <div class="dataset-detail"><span>Training samples</span><strong>{{ dataset.get('training_samples', 'Not available') }}</strong></div>
+      <div class="dataset-detail"><span>Held-out test samples</span><strong>{{ dataset.get('test_samples', 'Not available') }}</strong></div>
+      <div class="dataset-detail"><span>Features</span><strong>{{ dataset.get('feature_count', 'Not available') }}</strong></div>
+      <div class="dataset-detail"><span>Algorithm</span><strong>{{ metadata.get('algorithm', 'Not available') }}</strong></div>
+      <div class="dataset-detail"><span>Model version</span><strong>{{ metadata.get('model_version', 'Not available') }}</strong></div>
+    </div>
+    {% if dataset.get('is_sms') %}<p class="insights-note dataset-note">The bundled dataset contains SMS messages. Evaluation does not establish accuracy on email content.</p>{% endif %}
+  </article>
+  {% else %}
+  <article class="card empty-state"><h2>Model metadata unavailable</h2><p>Evaluation metrics cannot be displayed until a usable model metadata file is available. The status above reflects the live prediction service.</p></article>
+  {% endif %}
+</section>
+{% endblock %}

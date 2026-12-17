@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Prediction history | MailGuard{% endblock %}
+{% block breadcrumb %}History{% endblock %}
+{% block page_title %}Prediction history{% endblock %}
+{% block page_description %}Review and manage your private saved classifications.{% endblock %}
+{% block content %}
+<section class="page-stack" aria-label="Prediction history">
+  {% if filter_error %}<p class="flash error" role="alert">{{ filter_error }}</p>{% endif %}
+  <form class="card filter-form" method="get" action="{{ url_for('main.history') }}">
+    <div class="form-field search-field"><label for="history-search">Search saved details</label><input id="history-search" name="search" type="search" value="{{ filters.search }}" placeholder="Sender, subject, or saved text"></div>
+    <div class="form-field"><label for="history-classification">Classification</label><select id="history-classification" name="classification"><option value="">All results</option><option value="SPAM" {% if filters.classification == 'SPAM' %}selected{% endif %}>Spam</option><option value="HAM" {% if filters.classification == 'HAM' %}selected{% endif %}>Ham</option></select></div>
+    <div class="form-field"><label for="history-type">Input type</label><select id="history-type" name="message_type"><option value="">All types</option><option value="message" {% if filters.message_type == 'message' %}selected{% endif %}>Message</option><option value="email" {% if filters.message_type == 'email' %}selected{% endif %}>Email</option><option value="eml" {% if filters.message_type == 'eml' %}selected{% endif %}>.eml file</option></select></div>
+    <div class="form-field"><label for="from-date">From</label><input id="from-date" name="from_date" type="date" value="{{ filters.from_date }}"></div>
+    <div class="form-field"><label for="to-date">To</label><input id="to-date" name="to_date" type="date" value="{{ filters.to_date }}"></div>
+    <div class="form-field"><label for="history-sort">Sort by</label><select id="history-sort" name="sort"><option value="date" {% if filters.sort == 'date' %}selected{% endif %}>Date</option><option value="classification" {% if filters.sort == 'classification' %}selected{% endif %}>Classification</option><option value="type" {% if filters.sort == 'type' %}selected{% endif %}>Type</option></select></div>
+    <div class="form-field"><label for="history-direction">Order</label><select id="history-direction" name="direction"><option value="desc" {% if filters.direction != 'asc' %}selected{% endif %}>Descending</option><option value="asc" {% if filters.direction == 'asc' %}selected{% endif %}>Ascending</option></select></div>
+    <div class="filter-actions"><button class="button button-primary" type="submit">Apply</button><a class="button button-secondary" href="{{ url_for('main.history') }}">Reset</a></div>
+  </form>
+
+  <div class="page-toolbar">
+    <p>{{ pagination.total }} saved {{ 'prediction' if pagination.total == 1 else 'predictions' }}{% if pagination.total %} · Page {{ pagination.page }} of {{ pagination.pages }}{% endif %}</p>
+    <a class="button button-secondary" href="{{ url_for('main.history_export', search=filters.search, classification=filters.classification, message_type=filters.message_type, from_date=filters.from_date, to_date=filters.to_date, sort=filters.sort, direction=filters.direction) }}">Export filtered CSV</a>
+  </div>
+
+  {% if pagination.items %}
+  <div class="card history-table-wrap table-wrap">
+    <table class="data-table history-table">
+      <thead><tr><th>Date</th><th>Result</th><th>Type</th><th>Model</th><th>Saved content</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for record in pagination.items %}
+        <tr data-history-id="{{ record.id }}">
+          <td><time datetime="{{ record.created_at.isoformat() }}">{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</time></td>
+          <td><span class="badge {{ 'badge-spam' if record.classification == 'SPAM' else 'badge-ham' }}">{{ record.classification }}</span></td>
+          <td>{{ record.message_type|upper }}</td>
+          <td title="{{ record.model_version }}">{{ record.model_version }}</td>
+          <td>{% if record.save_content and record.content %}<details class="history-details"><summary>View saved content</summary><p>{% if record.sender %}From: {{ record.sender }}
+{% endif %}{% if record.subject %}Subject: {{ record.subject }}
+{% endif %}{{ record.content }}</p></details>{% else %}<span class="muted">Not saved</span>{% endif %}</td>
+          <td><button class="text-button delete-history" type="button" aria-label="Delete prediction from {{ record.created_at.strftime('%Y-%m-%d %H:%M') }}">Delete</button></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="history-cards">
+    {% for record in pagination.items %}
+    <article class="history-card" data-history-id="{{ record.id }}">
+      <div class="history-card-header"><span class="badge {{ 'badge-spam' if record.classification == 'SPAM' else 'badge-ham' }}">{{ record.classification }}</span><time datetime="{{ record.created_at.isoformat() }}">{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</time></div>
+      <div class="history-card-meta"><span>{{ record.message_type|upper }}</span><span>{{ record.model_version }}</span></div>
+      {% if record.save_content and record.content %}<details class="history-details"><summary>View saved content</summary><p>{% if record.sender %}From: {{ record.sender }}
+{% endif %}{% if record.subject %}Subject: {{ record.subject }}
+{% endif %}{{ record.content }}</p></details>{% else %}<span class="muted">Message content was not saved.</span>{% endif %}
+      <button class="text-button delete-history" type="button" aria-label="Delete prediction from {{ record.created_at.strftime('%Y-%m-%d %H:%M') }}">Delete record</button>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <article class="card empty-state">
+    <span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span>
+    <h2>{% if filters.search or filters.classification or filters.message_type or filters.from_date or filters.to_date %}No matching predictions{% else %}Your history is empty{% endif %}</h2>
+    <p>{% if filters.search or filters.classification or filters.message_type or filters.from_date or filters.to_date %}Try changing the filters or reset them to see all saved predictions.{% else %}Signed-in analyses appear here. Message contents are only included when you explicitly opted in to saving them.{% endif %}</p>
+    {% if filters.search or filters.classification or filters.message_type or filters.from_date or filters.to_date %}<a class="button button-secondary" href="{{ url_for('main.history') }}">Reset filters</a>{% else %}<a class="button button-primary" href="{{ url_for('main.analyze') }}">Analyze a message</a>{% endif %}
+  </article>
+  {% endif %}
+
+  {% if pagination.pages > 1 %}
+  <nav class="pagination" aria-label="History pages">
+    {% if pagination.has_prev %}<a href="{{ url_for('main.history', page=pagination.prev_num, search=filters.search, classification=filters.classification, message_type=filters.message_type, from_date=filters.from_date, to_date=filters.to_date, sort=filters.sort, direction=filters.direction) }}">Previous</a>{% endif %}
+    <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+    {% if pagination.has_next %}<a href="{{ url_for('main.history', page=pagination.next_num, search=filters.search, classification=filters.classification, message_type=filters.message_type, from_date=filters.from_date, to_date=filters.to_date, sort=filters.sort, direction=filters.direction) }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+
+  {% if pagination.total %}<div class="history-actions"><button class="button button-danger" id="clear-history" type="button">Clear all history</button></div>{% endif %}
+</section>
+{% endblock %}

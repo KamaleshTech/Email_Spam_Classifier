@@ -1,0 +1,120 @@
+{% set app_endpoints = ['main.dashboard', 'main.analyze', 'main.bulk', 'main.history', 'main.insights', 'auth.settings'] %}
+{% set use_app_shell = current_user.is_authenticated and request.endpoint in app_endpoints %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fa">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}MailGuard{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script defer src="{{ url_for('static', filename='script.js') }}"></script>
+</head>
+<body class="{{ 'app-body' if use_app_shell else 'public-body' }}">
+{% if use_app_shell %}
+  <div class="app-shell" id="app-shell">
+    <aside class="app-sidebar" id="app-sidebar" aria-label="Application navigation">
+      <a class="brand sidebar-brand" href="{{ url_for('main.dashboard') }}">
+        <span class="brand-mark" aria-hidden="true">M</span><span class="brand-name">MailGuard</span>
+      </a>
+      <p class="nav-caption">WORKSPACE</p>
+      <nav class="sidebar-nav" aria-label="Workspace">
+        <a class="sidebar-link{% if request.endpoint == 'main.dashboard' %} is-active{% endif %}" href="{{ url_for('main.dashboard') }}" aria-label="Home" title="Home"{% if request.endpoint == 'main.dashboard' %} aria-current="page"{% endif %}>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 10.5 8.5-7 8.5 7"/><path d="M5.5 9.5v10h13v-10M9.5 19.5v-6h5v6"/></svg><span>Home</span>
+        </a>
+        <a class="sidebar-link{% if request.endpoint == 'main.analyze' %} is-active{% endif %}" href="{{ url_for('main.analyze') }}" aria-label="Analyze" title="Analyze"{% if request.endpoint == 'main.analyze' %} aria-current="page"{% endif %}>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3.5 20 7v5.5c0 4.2-3.1 7.1-8 8.5-4.9-1.4-8-4.3-8-8.5V7l8-3.5Z"/><path d="m8.8 12 2.1 2.1 4.5-4.5"/></svg><span>Analyze</span>
+        </a>
+        <a class="sidebar-link{% if request.endpoint == 'main.bulk' %} is-active{% endif %}" href="{{ url_for('main.bulk') }}" aria-label="Bulk analysis" title="Bulk analysis"{% if request.endpoint == 'main.bulk' %} aria-current="page"{% endif %}>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5.5h16M4 12h16M4 18.5h16"/><path d="M7 3.5v4M17 10v4M10 16.5v4"/></svg><span>Bulk Analysis</span>
+        </a>
+        <a class="sidebar-link{% if request.endpoint == 'main.history' %} is-active{% endif %}" href="{{ url_for('main.history') }}" aria-label="History" title="History"{% if request.endpoint == 'main.history' %} aria-current="page"{% endif %}>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg><span>History</span>
+        </a>
+        <a class="sidebar-link{% if request.endpoint == 'main.insights' %} is-active{% endif %}" href="{{ url_for('main.insights') }}" aria-label="Model insights" title="Model insights"{% if request.endpoint == 'main.insights' %} aria-current="page"{% endif %}>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19.5V12m5 7.5V5m5 14.5V9m5 10.5V3.5"/></svg><span>Model Insights</span>
+        </a>
+      </nav>
+      <div class="sidebar-bottom">
+        <a class="sidebar-link{% if request.endpoint == 'auth.settings' %} is-active{% endif %}" href="{{ url_for('auth.settings') }}" aria-label="Settings" title="Settings"{% if request.endpoint == 'auth.settings' %} aria-current="page"{% endif %}>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a7.8 7.8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a7.8 7.8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7.3 7.3 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a7.8 7.8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a7.8 7.8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7.3 7.3 0 0 1 0 2Z"/></svg><span>Settings</span>
+        </a>
+        <div class="sidebar-account">
+          <span class="user-avatar" aria-hidden="true">{{ current_user.email[:1]|upper }}</span>
+          <span class="sidebar-user-email" title="{{ current_user.email }}">{{ current_user.email }}</span>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="icon-button" type="submit" aria-label="Log out" title="Log out">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10"/><path d="M14 8l4 4-4 4m4-4H9"/></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </aside>
+    <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Close navigation" hidden></button>
+    <div class="app-main">
+      <header class="app-topbar">
+        <button class="icon-button sidebar-toggle" id="sidebar-toggle" type="button" aria-controls="app-sidebar" aria-expanded="true" aria-label="Collapse navigation">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+        </button>
+        <div class="page-context">
+          <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+          <p>{% block page_description %}Your message screening activity at a glance.{% endblock %}</p>
+        </div>
+        <div class="topbar-actions">
+          {% block header_action %}{% endblock %}
+          <button class="theme-toggle icon-button" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">
+            <svg class="theme-icon theme-icon-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2m16.2-6.7-1.4 1.4M6.7 17.3l-1.4 1.4m13.4 0-1.4-1.4M6.7 6.7 5.3 5.3"/></svg>
+            <svg class="theme-icon theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M19.5 15.2A8.3 8.3 0 0 1 8.8 4.5 8.5 8.5 0 1 0 19.5 15.2Z"/></svg>
+          </button>
+          <details class="profile-menu">
+            <summary aria-label="Open account menu"><span class="user-avatar" aria-hidden="true">{{ current_user.email[:1]|upper }}</span><span class="profile-menu-email">{{ current_user.email }}</span><span class="profile-menu-chevron" aria-hidden="true">⌄</span></summary>
+            <div class="profile-menu-panel">
+              <span class="profile-menu-label">{{ current_user.email }}</span>
+              <a href="{{ url_for('auth.settings') }}">Account settings</a>
+              <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Log out</button>
+              </form>
+            </div>
+          </details>
+        </div>
+      </header>
+{% else %}
+  <header class="public-header">
+    <a class="brand" href="{{ url_for('main.home') }}"><span class="brand-mark" aria-hidden="true">M</span><span>MailGuard</span></a>
+    <nav class="public-nav" aria-label="Main navigation">
+      <a href="{{ url_for('main.analyze') }}">Analyze</a>
+      <a href="{{ url_for('main.insights') }}">Model insights</a>
+      <a href="{{ url_for('main.about') }}">About</a>
+      {% if current_user.is_authenticated %}
+        <a class="button button-primary public-nav-cta" href="{{ url_for('main.dashboard') }}">Open workspace</a>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}">Sign in</a>
+        <a class="button button-primary public-nav-cta" href="{{ url_for('auth.register') }}">Create account</a>
+      {% endif %}
+      <button class="theme-toggle icon-button" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">
+        <svg class="theme-icon theme-icon-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2m16.2-6.7-1.4 1.4M6.7 17.3l-1.4 1.4m13.4 0-1.4-1.4M6.7 6.7 5.3 5.3"/></svg>
+        <svg class="theme-icon theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M19.5 15.2A8.3 8.3 0 0 1 8.8 4.5 8.5 8.5 0 1 0 19.5 15.2Z"/></svg>
+      </button>
+    </nav>
+  </header>
+{% endif %}
+<main class="{{ 'app-content' if use_app_shell else 'public-main' }}" id="main-content">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="flash-area {{ 'public-flashes' if not use_app_shell else '' }}">{% for category, message in messages %}<div class="flash {{ category }}" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+{% if use_app_shell %}
+    <footer class="app-footer"><span>MailGuard</span><span>Predictions are advisory and cannot guarantee a message is safe.</span></footer>
+  </div>
+</div>
+{% else %}
+  <footer class="public-footer"><a class="brand" href="{{ url_for('main.home') }}"><span class="brand-mark" aria-hidden="true">M</span><span>MailGuard</span></a><span>Classification is advisory; it cannot guarantee a message is safe.</span><nav aria-label="Footer"><a href="{{ url_for('main.about') }}">About</a><a href="{{ url_for('main.insights') }}">Model details</a></nav></footer>
+{% endif %}
+<div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

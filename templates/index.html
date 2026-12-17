@@ -1,205 +1,103 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Email Spam Classifier</title>
-
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-
-<body>
-
-    <div class="container">
-
-        <!-- Header -->
-        <header class="header">
-            <div class="logo">
-                <span class="logo-icon">✉</span>
-                <span>Email Spam Classifier</span>
-            </div>
-
-            <div class="status">
-                <span class="status-dot"></span>
-                ML Model Active
-            </div>
-        </header>
-
-
-        <!-- Hero Section -->
-        <section class="hero">
-
-            <div class="hero-content">
-
-               
-
-                <h1>
-                    Detect Spam.
-                    <span>Protect Your Inbox.</span>
-                </h1>
-
-                <p class="subtitle">
-                    Analyze email content using Natural Language Processing
-                    and Machine Learning to identify spam and legitimate messages.
-                </p>
-
-            </div>
-
-        </section>
-
-
-        <!-- Main Card -->
-        <main class="main-card">
-
-            <div class="section-heading">
-                <h2>Analyze an Email</h2>
-                <p>Paste your email or message below and let the model classify it.</p>
-            </div>
-
-
-            <!-- Email Form -->
-            <form action="/predict" method="POST" id="spamForm">
-
-                <div class="input-wrapper">
-
-                    <label for="message">Email / Message</label>
-
-                    <textarea
-                        id="message"
-                        name="message"
-                        placeholder="Example: Congratulations! You have won a free prize..."
-                        required
-                    >{{ message if message else "" }}</textarea>
-
-                    <div class="character-count">
-                        <span id="charCount">0</span> characters
-                    </div>
-
-                </div>
-
-
-                <button type="submit" class="analyze-btn">
-                    <span>🔍</span>
-                    Analyze Message
-                </button>
-
-            </form>
-
-
-            <!-- Prediction Result -->
-            {% if result %}
-
-            <div class="result-card {% if result == 'SPAM' %}spam{% else %}ham{% endif %}">
-
-                <div class="result-icon">
-                    {% if result == 'SPAM' %}
-                        🚨
-                    {% else %}
-                        ✅
-                    {% endif %}
-                </div>
-
-                <div class="result-content">
-
-                    <p class="result-label">PREDICTION</p>
-
-                    <h2>{{ result }}</h2>
-
-                    <p>{{ description }}</p>
-
-                </div>
-
-            </div>
-
-            {% endif %}
-
-
-            <!-- Model Information -->
-            <section class="model-section">
-
-                <h2>Model Performance</h2>
-
-                <div class="stats">
-
-                    <div class="stat-card">
-                        <span class="stat-value">97.97%</span>
-                        <span class="stat-label">SVM Accuracy</span>
-                    </div>
-
-                    <div class="stat-card">
-                        <span class="stat-value">99.11%</span>
-                        <span class="stat-label">Spam Precision</span>
-                    </div>
-
-                    <div class="stat-card">
-                        <span class="stat-value">7,983</span>
-                        <span class="stat-label">TF-IDF Features</span>
-                    </div>
-
-                    <div class="stat-card">
-                        <span class="stat-value">5,169</span>
-                        <span class="stat-label">Processed Messages</span>
-                    </div>
-
-                </div>
-
-            </section>
-<!-- Spam Keyword Visualization -->
-<section class="keyword-section">
-
-    <h2>Important Spam-Indicating Keywords</h2>
-
-    <p>
-        These keywords have strong associations with spam according to the trained SVM model.
-    </p>
-
-    <div class="keyword-chart">
-        <img
-            src="{{ url_for('static', filename='spam_keywords.png') }}"
-            alt="Important Spam-Indicating Keywords"
-        >
+{% extends "base.html" %}
+{% block title %}MailGuard | Message security, made clear{% endblock %}
+{% block content %}
+<div class="landing-page">
+  <section class="landing-hero" aria-labelledby="landing-title">
+    <div class="landing-copy">
+      <p class="landing-kicker">MESSAGE SECURITY, MADE CLEAR</p>
+      <h1 id="landing-title">Know what looks <span>suspicious.</span><br>Decide with context.</h1>
+      <p class="landing-intro">Review suspicious messages and email details with a spam classifier, then inspect the signals behind its result. The final decision stays yours.</p>
+      <div class="landing-actions">
+        <a class="button button-primary" href="{{ url_for('main.analyze') }}">Start analyzing</a>
+        <a class="button button-secondary" href="#features">Explore features</a>
+      </div>
+      <p class="landing-note">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m4.5 10 3.3 3.3 7.7-7.7"/></svg>
+        Links are not opened and email attachments are not executed.
+      </p>
     </div>
 
-</section>
-
-
-            <!-- Technologies -->
-            <section class="technology-section">
-
-                <h2>Technologies Used</h2>
-
-                <div class="tech-list">
-
-                    <span>Python</span>
-                    <span>Scikit-learn</span>
-                    <span>NLP</span>
-                    <span>TF-IDF</span>
-                    <span>SVM</span>
-                    <span>Flask</span>
-
-                </div>
-
-            </section>
-
-        </main>
-
-
-        <!-- Footer -->
-        <footer>
-
-            <p>
-                Email Spam Classifier
-                <span>•</span>
-                Machine Learning + NLP
-            </p>
-
-        </footer>
-
+    <div class="product-preview" aria-label="MailGuard analysis interface preview">
+      <div class="preview-heading"><strong>Message analysis</strong><span>Product preview</span></div>
+      <div class="preview-tabs" aria-hidden="true">
+        <span class="preview-tab is-selected">Message</span>
+        <span class="preview-tab">Email</span>
+        <span class="preview-tab">.eml file</span>
+      </div>
+      <div class="preview-input">Paste a suspicious message here. MailGuard returns a classification, key indicators, and an explanation for you to review.</div>
+      <div class="preview-footer">
+        <small>Results are advisory, not a safety guarantee.</small>
+        <a class="button button-primary" href="{{ url_for('main.analyze') }}">Open analyzer</a>
+      </div>
+      <div class="preview-context">
+        <strong>What the result includes</strong>
+        <span>Spam/ham classification, influential terms, suspicious patterns, and URL indicators.</span>
+      </div>
     </div>
+  </section>
 
+  <section class="landing-section" id="features" aria-labelledby="features-title">
+    <div class="section-heading">
+      <p class="eyebrow">ONE WORKSPACE, THREE WAYS TO REVIEW</p>
+      <h2 id="features-title">Start with the message you have.</h2>
+      <p>Choose a quick text check, inspect email details, or process a CSV batch from your account.</p>
+    </div>
+    <div class="feature-grid">
+      <article class="feature-card">
+        <span class="feature-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v10a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17V7A1.5 1.5 0 0 1 5 5.5Z"/><path d="M7 9h10M7 12h7M7 15h4"/></svg></span>
+        <h3>Message review</h3>
+        <p>Paste a text message to see its spam/ham classification and the terms that influenced the prediction.</p>
+        <a href="{{ url_for('main.analyze') }}">Analyze a message <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="feature-card">
+        <span class="feature-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m4.5 7 7.5 5.5L19.5 7M7 15h3"/></svg></span>
+        <h3>Email and .eml</h3>
+        <p>Review sender, subject, and body. Email attachments are excluded from analysis and never executed.</p>
+        <a href="{{ url_for('main.analyze') }}">Inspect an email <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="feature-card">
+        <span class="feature-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h16M4 12h16M4 18.5h16"/><path d="M7 3.5v4M17 10v4M10 16.5v4"/></svg></span>
+        <h3>Bulk CSV</h3>
+        <p>Map a message column, preview records, and review or download the classifications in one batch.</p>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('main.bulk') }}">Open bulk analysis <span aria-hidden="true">→</span></a>
+        {% else %}
+          <a href="{{ url_for('auth.register') }}">Create an account to begin <span aria-hidden="true">→</span></a>
+        {% endif %}
+      </article>
+    </div>
+  </section>
 
-    <script src="{{ url_for('static', filename='script.js') }}"></script>
+  <section class="landing-section steps-section" id="how-it-works" aria-labelledby="steps-title">
+    <div class="section-heading">
+      <p class="eyebrow">A SIMPLE REVIEW FLOW</p>
+      <h2 id="steps-title">From uneasy to informed.</h2>
+      <p>Get useful context without handing your judgment over to a model.</p>
+    </div>
+    <div class="step-grid">
+      <article class="step-card"><span class="step-number">01</span><h3>Choose an input</h3><p>Paste a message, enter email details, upload an .eml file, or prepare a CSV batch.</p></article>
+      <article class="step-card"><span class="step-number">02</span><h3>Review the signals</h3><p>Read the classification and the terms or URL patterns the model identified.</p></article>
+      <article class="step-card"><span class="step-number">03</span><h3>Make the call</h3><p>Use the result as one input. A ham prediction does not guarantee a message is safe.</p></article>
+    </div>
+  </section>
 
-</body>
-</html>
+  <section class="transparency-section" aria-label="Model status and limitations">
+    <article class="transparency-card">
+      <p class="eyebrow">LIVE MODEL STATUS</p>
+      <h2>Know what is running.</h2>
+      <p id="model-status-note" aria-live="polite">Checking model readiness.</p>
+      <div class="model-status-inline">
+        <span class="status-dot" id="model-status-dot" aria-hidden="true"></span>
+        <strong id="model-status">Checking…</strong>
+      </div>
+      <a href="{{ url_for('main.insights') }}">Explore model details <span aria-hidden="true">→</span></a>
+    </article>
+    <article class="transparency-card">
+      <p class="eyebrow">DATA AND LIMITS</p>
+      <h2>Transparent by design.</h2>
+      <p>The bundled model is trained on the UCI SMS Spam Collection. Email analysis is supported, but accuracy on email has not been established by this dataset. Message content is saved only with opt-in.</p>
+      <a href="{{ url_for('main.about') }}">Read about privacy and limitations <span aria-hidden="true">→</span></a>
+    </article>
+  </section>
+</div>
+{% endblock %}

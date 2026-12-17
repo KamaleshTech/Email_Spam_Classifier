@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Analyze a message | MailGuard{% endblock %}
+{% block breadcrumb %}Analyze{% endblock %}
+{% block page_title %}Analyze a message{% endblock %}
+{% block page_description %}Check text or email details and inspect the signals behind the result.{% endblock %}
+{% block content %}
+<section class="analysis-layout" aria-label="Message analysis">
+  <div class="card analysis-card">
+    <div class="mode-tabs" role="tablist" aria-label="Choose analysis input">
+      <button class="mode-tab" id="tab-message" type="button" role="tab" aria-selected="true" aria-controls="panel-message" data-analysis-tab="message">Message</button>
+      <button class="mode-tab" id="tab-email" type="button" role="tab" aria-selected="false" aria-controls="panel-email" data-analysis-tab="email" tabindex="-1">Email</button>
+      <button class="mode-tab" id="tab-eml" type="button" role="tab" aria-selected="false" aria-controls="panel-eml" data-analysis-tab="eml" tabindex="-1">.eml file</button>
+    </div>
+
+    <section class="analysis-panel" id="panel-message" role="tabpanel" aria-labelledby="tab-message" data-analysis-panel="message">
+      <h2>Review a text message</h2>
+      <p>Paste the message as received. The analysis is advisory.</p>
+      <form id="message-form" method="post" action="{{ url_for('main.analyze') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="message_type" value="message">
+        <div class="form-field">
+          <label for="message-body">Message text</label>
+          <textarea id="message-body" name="message" maxlength="100000" required placeholder="Paste a message to review…"></textarea>
+          <div class="body-field-meta"><span>Up to 100,000 characters</span><span id="message-count" aria-live="polite">0 / 100,000</span></div>
+        </div>
+        {% if current_user.is_authenticated %}
+        <label class="checkbox-row"><input type="checkbox" name="save_content" value="on"><span>Save this message in my private history. Unchecked by default.</span></label>
+        {% endif %}
+        <div class="form-actions">
+          <button class="button button-primary" type="submit">Analyze message</button>
+          <button class="button button-secondary" type="reset">Clear</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="analysis-panel" id="panel-email" role="tabpanel" aria-labelledby="tab-email" data-analysis-panel="email" hidden>
+      <h2>Review email details</h2>
+      <p>Sender and subject are included as context; attachments are not analyzed.</p>
+      <form id="email-form" method="post" action="{{ url_for('main.analyze') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="message_type" value="email">
+        <div class="email-fields">
+          <div class="form-field"><label for="email-sender">Sender</label><input id="email-sender" name="sender" type="email" maxlength="255" autocomplete="email" placeholder="sender@example.com"></div>
+          <div class="form-field"><label for="email-subject">Subject</label><input id="email-subject" name="subject" maxlength="500" placeholder="Email subject"></div>
+        </div>
+        <div class="form-field">
+          <label for="email-body">Email body</label>
+          <textarea id="email-body" name="body" maxlength="100000" required placeholder="Paste the email body…"></textarea>
+          <div class="body-field-meta"><span>Up to 100,000 characters</span><span id="email-count" aria-live="polite">0 / 100,000</span></div>
+        </div>
+        {% if current_user.is_authenticated %}
+        <label class="checkbox-row"><input type="checkbox" name="save_content" value="on"><span>Save sender, subject, and body in my private history. Unchecked by default.</span></label>
+        {% endif %}
+        <div class="form-actions"><button class="button button-primary" type="submit">Analyze email</button><button class="button button-secondary" type="reset">Clear</button></div>
+      </form>
+    </section>
+
+    <section class="analysis-panel" id="panel-eml" role="tabpanel" aria-labelledby="tab-eml" data-analysis-panel="eml" hidden>
+      <h2>Upload an .eml file</h2>
+      <p>Only text/plain message content is inspected. Attachments are excluded.</p>
+      <form id="eml-form" method="post" action="{{ url_for('main.analyze') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="message_type" value="eml">
+        <label class="drop-zone" id="eml-drop-zone" for="eml-file">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4.5 14.5v4A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-4"/></svg>
+          <strong>Drop an .eml file here or choose a file</strong>
+          <p>Maximum size 5 MB. Attachments will not be opened.</p>
+          <input id="eml-file" type="file" name="file" accept=".eml,message/rfc822" required>
+        </label>
+        <div class="file-selection" id="eml-file-selection" hidden><span id="eml-file-name"></span><button class="button button-quiet" id="remove-eml-file" type="button">Remove</button></div>
+        {% if current_user.is_authenticated %}
+        <label class="checkbox-row"><input type="checkbox" name="save_content" value="on"><span>Save parsed email details in my private history. Unchecked by default.</span></label>
+        {% endif %}
+        <div class="form-actions"><button class="button button-primary" type="submit">Analyze .eml</button></div>
+      </form>
+    </section>
+  </div>
+
+  <aside class="card result-card" id="prediction-result" aria-live="polite" aria-atomic="true" aria-label="Analysis result">
+    <h2>Analysis result</h2>
+    {% if result %}
+      {% if result.error %}
+        <div class="result-error" role="alert">{{ result.error }}</div>
+      {% else %}
+        <div class="result-banner {{ 'is-spam' if result.classification == 'SPAM' else 'is-ham' }}">
+          <div><strong>{{ 'Spam prediction' if result.classification == 'SPAM' else 'Ham prediction' }}</strong><p>{{ result.explanation }}</p></div>
+          <span class="badge {{ 'badge-spam' if result.classification == 'SPAM' else 'badge-ham' }}">{{ result.classification }}</span>
+        </div>
+        {% for title, values, empty_label in [
+          ('Influential terms', result.important_words, 'No influential terms were identified.'),
+          ('Suspicious patterns', result.suspicious_patterns, 'No listed language patterns were detected.'),
+          ('URLs found in the text', result.urls, 'No URLs were detected. Links are not visited.'),
+          ('URL indicators', result.url_indicators, 'No URL indicators were detected.')
+        ] %}
+        <section class="result-section"><h3>{{ title }}</h3>{% if values %}<ul class="result-list">{% for value in values %}<li>{{ value }}</li>{% endfor %}</ul>{% else %}<p>{{ empty_label }}</p>{% endif %}</section>
+        {% endfor %}
+        {% if result.sender_domain %}<section class="result-section"><h3>Sender domain</h3><p>{{ result.sender_domain }}</p></section>{% endif %}
+        <p class="result-advisory">Predictions are advisory. Review the original message and use your own judgment.</p>
+        <div class="result-meta"><span>Model: {{ result.model_version }}</span><time datetime="{{ result.analyzed_at }}">{{ result.analyzed_at }}</time></div>
+      {% endif %}
+    {% else %}
+    <p class="muted">Your classification and the signals behind it will appear here.</p>
+    <div class="empty-state"><span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v10a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17V7A1.5 1.5 0 0 1 5 5.5Z"/><path d="M7 9h10M7 12h7"/></svg></span><h3>Ready when you are</h3><p>Choose an input, then run an analysis to see real model results.</p></div>
+    {% endif %}
+  </aside>
+</section>
+{% endblock %}
