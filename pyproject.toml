@@ -1,2 +1,24 @@
+[project]
+name = "email-spam-classifier"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "Flask>=3.1,<4",
+    "Flask-SQLAlchemy>=3.1,<4",
+    "SQLAlchemy>=2.0,<2.1",
+    "Flask-Migrate>=4,<5",
+    "Flask-Login>=0.6,<1",
+    "Flask-WTF>=1.2,<2",
+    "Flask-Limiter>=3.12,<5",
+    "python-dotenv>=1,<2",
+    "Werkzeug>=3.1,<4",
+    "joblib>=1.5,<2",
+    "numpy>=2.2,<3",
+    "pandas>=2.2,<3",
+    "scikit-learn>=1.6,<2",
+    "gunicorn>=23,<28",
+    "pytest>=8,<10",
+]
+
 [tool.vercel]
 entrypoint = "wsgi:app"
