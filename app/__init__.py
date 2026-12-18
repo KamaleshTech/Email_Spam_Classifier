@@ -15,7 +15,18 @@ csrf = CSRFProtect()
 
 
 def create_app(config_object=None):
-    app = Flask(__name__, template_folder="../templates", static_folder="../static")
+    flask_options = {
+        "template_folder": "../templates",
+        "static_folder": "../static",
+    }
+    # Vercel's deployed source directory is read-only. Use its writable
+    # temporary filesystem for SQLite's instance directory on serverless.
+    if os.environ.get("VERCEL") == "1":
+        flask_options["instance_path"] = os.environ.get(
+            "INSTANCE_PATH", "/tmp/mailguard-instance"
+        )
+
+    app = Flask(__name__, **flask_options)
     app.config.from_object(config_object or "config.Config")
     if not app.config.get("SECRET_KEY"):
         if os.environ.get("APP_ENV", "development").lower() == "production":
